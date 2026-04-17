@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Secure Lab CA – Palak Chandak</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --surface: #f8f8f8;
+    --border: #d0d0d0;
+    --border-dark: #888;
+    --text: #111111;
+    --muted: #555555;
+  }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .header {
+    border-bottom: 2px solid var(--text);
+    padding: 2rem;
+  }
+  .header-top {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-size: 1.6rem;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 1.75rem;
+  }
+  .security-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    margin-bottom: 10px;
+  }
+  .security-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .security-list li {
+    border: 1px solid var(--border-dark);
+    padding: 5px 12px;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  .main { max-width: 560px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .section { margin-bottom: 2rem; }
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .field { margin-bottom: 1.25rem; }
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border-dark);
+    color: var(--text);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    border-radius: 0;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--text);
+    box-shadow: 2px 2px 0 var(--text);
+  }
+  input[readonly] { background: var(--surface); color: var(--muted); }
+  textarea { resize: vertical; min-height: 80px; }
+  select { cursor: pointer; }
+
+  .btn {
+    display: block;
+    width: 100%;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 11px 20px;
+    border: 1px solid var(--text);
+    background: var(--text);
+    color: var(--bg);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 8px;
+    text-align: center;
+  }
+  .btn:hover { background: var(--bg); color: var(--text); }
+  .btn:active { opacity: 0.75; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-outline {
+    background: var(--bg);
+    color: var(--text);
+  }
+  .btn-outline:hover { background: var(--text); color: var(--bg); }
+
+  .btn-sm {
+    display: inline-block;
+    width: auto;
+    font-size: 11px;
+    padding: 6px 14px;
+    margin: 0;
+  }
+
+  .btn-ghost {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .btn-ghost:hover { color: var(--text); }
+
+  .alert {
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-top: 1rem;
+    display: none;
+    border-left: 3px solid var(--text);
+    background: var(--surface);
+  }
+  .alert.show { display: block; }
+
+  .session-bar {
+    border: 1px solid var(--text);
+    padding: 12px 16px;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .session-dot {
+    width: 7px; height: 7px;
+    background: var(--text);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .session-info { flex: 1; min-width: 120px; }
+  .session-name { font-size: 14px; font-weight: bold; }
+  .session-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .role-tag {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: 1px solid var(--text);
+    padding: 3px 8px;
+  }
+  .timer {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    border: 1px solid var(--text);
+    margin-bottom: 2rem;
+    background: var(--text);
+  }
+  .stat-box {
+    background: var(--bg);
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-num { font-size: 28px; font-weight: bold; display: block; }
+  .stat-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+  .tab-row {
+    display: flex;
+    border-bottom: 1px solid var(--text);
+    margin-bottom: 2rem;
+  }
+  .tab-btn {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--text); font-weight: bold; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .file-item {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--text);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .file-body { flex: 1; }
+  .file-content { font-size: 14px; word-break: break-word; }
+  .file-meta { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .file-grade { font-size: 11px; font-weight: bold; margin-top: 4px; }
+  .file-del {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px solid var(--border-dark);
+    background: none;
+    color: var(--muted);
+    padding: 4px 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .file-del:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .users-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .users-table th {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--text);
+  }
+  .users-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .users-table tr:last-child td { border-bottom: none; }
+
+  .empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px dashed var(--border);
+  }
+
+  .grade-result { font-size: 13px; color: var(--muted); margin-top: 10px; font-style: italic; }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .text-center { text-align: center; }
+  .mt { margin-top: 1rem; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">Web Security - CA Assignment</div>
+  <div class="header-title">Secure Lab CA</div>
+  <div class="header-sub">Palak Chandak &nbsp;|&nbsp; Roll No: 16010123226</div>
+  <div class="security-label">Implemented Security Features</div>
+  <ul class="security-list">
+    <li>01. Input Validation</li>
+    <li>02. Password Hashing + Salting (PBKDF2)</li>
+    <li>03. Role-Based Access Control (RBAC)</li>
+    <li>04. Session Management (20-min timeout)</li>
+    <li>05. Injection Prevention</li>
+  </ul>
+</div>
+
+<div class="main">
+  
+  <div id="screen-check" class="screen active">
+    <div class="section">
+      <div class="section-title">Step 1 - Identify Yourself</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1.25rem;">Enter your email. The system will check whether you have an account or need to register.</p>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="checkEmail" placeholder="you@example.com" />
+      </div>
+      <button class="btn" onclick="checkAccount()">Continue</button>
+      <div class="alert" id="checkAlert"></div>
+      <hr>
+      <div class="text-center mt">
+        <span style="font-size:12px;color:var(--muted);">Admin access: </span>
+        <button class="btn-ghost" onclick="showAdminLogin()">Admin Login</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-register" class="screen">
+    <div class="section">
+      <div class="section-title">Create Account</div>
+      <div class="field"><label>Full Name</label><input type="text" id="regName" placeholder="Your full name" /></div>
+      <div class="field"><label>Age</label><input type="number" id="regAge" placeholder="Your age" min="1" max="120" /></div>
+      <div class="field"><label>Email</label><input type="email" id="regEmail" readonly /></div>
+      <div class="field"><label>Password</label><input type="password" id="regPassword" placeholder="Minimum 8 characters" /></div>
+      <div class="field">
+        <label>Role</label>
+        <select id="regRole"><option value="user">User</option></select>
+      </div>
+      <button class="btn" id="regBtn" onclick="register()">Create Account</button>
+      <div class="alert" id="regAlert"></div>
+      <div class="mt text-center"><button class="btn-ghost" onclick="goToCheck()">Back</button></div>
+    </div>
+  </div>
+
+  <div id="screen-login" class="screen">
+    <div class="section">
+      <div class="section-title">Login</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1.25rem;">Account found. Enter your password to continue.</p>
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" readonly /></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="Your password" /></div>
+      <button class="btn" id="loginBtn" onclick="login()">Login</button>
+      <div class="alert" id="loginAlert"></div>
+      <div class="mt text-center"><button class="btn-ghost" onclick="goToCheck()">Use a different email</button></div>
+    </div>
+  </div>
+
+  <div id="screen-adminlogin" class="screen">
+    <div class="section">
+      <div class="section-title">Admin Login</div>
+      <div class="field"><label>Username</label><input type="text" id="adminUser" placeholder="Admin username" autocomplete="off" /></div>
+      <div class="field"><label>Password</label><input type="password" id="adminPass" placeholder="Admin password" /></div>
+      <button class="btn" id="adminLoginBtn" onclick="adminLogin()">Login as Admin</button>
+      <div class="alert" id="adminLoginAlert"></div>
+      <div class="mt text-center"><button class="btn-ghost" onclick="goToCheck()">Back</button></div>
+    </div>
+  </div>
+
+  <div id="screen-admin-setup" class="screen">
+    <div class="section">
+      <div class="section-title">First-Time Admin Setup</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1.25rem;">No admin account exists. Create one now. This can only be done once.</p>
+      <div class="field"><label>Admin Username</label><input type="text" id="setupUser" placeholder="Choose a username" autocomplete="off" /></div>
+      <div class="field"><label>Admin Password</label><input type="password" id="setupPass" placeholder="Minimum 8 characters" /></div>
+      <div class="field"><label>Confirm Password</label><input type="password" id="setupPassConfirm" placeholder="Re-enter password" /></div>
+      <button class="btn" id="setupBtn" onclick="setupAdmin()">Create Admin Account</button>
+      <div class="alert" id="setupAlert"></div>
+      <div class="mt text-center"><button class="btn-ghost" onclick="goToCheck()">Back</button></div>
+    </div>
+  </div>
+
+  <div id="screen-user" class="screen">
+    <div class="session-bar">
+      <div class="session-dot"></div>
+      <div class="session-info">
+        <div class="session-name" id="sessionName">-</div>
+        <div class="session-meta" id="sessionMeta">-</div>
+      </div>
+      <span class="role-tag">User</span>
+      <span class="timer" id="timerDisplay">20:00</span>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Upload File</div>
+      <div class="field"><label>File Content</label><textarea id="fileContent" placeholder="Paste or type your file content here..."></textarea></div>
+      <button class="btn" onclick="uploadFile()">Upload</button>
+      <div class="alert" id="uploadAlert"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">My Files</div>
+      <div id="userFileList"><div class="empty">No files uploaded yet.</div></div>
+    </div>
+  </div>
+
+  <div id="screen-admin" class="screen">
+    <div class="session-bar">
+      <div class="session-dot"></div>
+      <div class="session-info">
+        <div class="session-name" id="adminSessionName">-</div>
+        <div class="session-meta" id="adminSessionMeta">-</div>
+      </div>
+      <span class="role-tag">Admin</span>
+      <span class="timer" id="adminTimerDisplay">20:00</span>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box"><span class="stat-num" id="statUsers">0</span><div class="stat-label">Users</div></div>
+      <div class="stat-box"><span class="stat-num" id="statFiles">0</span><div class="stat-label">Files</div></div>
+      <div class="stat-box"><span class="stat-num" id="statGraded">0</span><div class="stat-label">Graded</div></div>
+    </div>
+
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchTab('all-files')">All Files</button>
+      <button class="tab-btn" onclick="switchTab('all-users')">Users</button>
+      <button class="tab-btn" onclick="switchTab('grading')">Grading</button>
+    </div>
+
+    <div id="tab-all-files" class="tab-panel active">
+      <div class="row" style="margin-bottom:1rem;">
+        <button class="btn btn-outline btn-sm" onclick="deleteAllFiles()">Delete All Files</button>
+      </div>
+      <div id="adminFileList"><div class="empty">No files uploaded yet.</div></div>
+    </div>
+
+    <div id="tab-all-users" class="tab-panel">
+      <div id="usersTableWrap"><div class="empty">No users registered yet.</div></div>
+    </div>
+
+    <div id="tab-grading" class="tab-panel">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1.25rem;">Select a file and assign a grade. Only admins have access to this section.</p>
+      <div class="field"><label>Select File</label><select id="gradeFileSelect"></select></div>
+      <div class="field"><label>Grade (A, B, C, D, F or 0-100)</label><input type="text" id="gradeValue" placeholder="e.g. A+ or 88" /></div>
+      <div class="field"><label>Remarks (optional)</label><input type="text" id="gradeRemarks" placeholder="Feedback for student..." /></div>
+      <button class="btn" onclick="gradeFile()">Assign Grade</button>
+      <div class="grade-result" id="gradeResult"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var users = [];
+var files = [];
+var session = null;
+var sessionTimerInterval = null;
+var sessionSecondsLeft = 0;
+var adminCredential = null;
+var loginAttempts = {};
+
+var INJECTION_PATTERNS = [
+  /--/, /;/, /1\s*=\s*1/i, /drop\s+table/i,
+  /union\s+select/i, /insert\s+into/i, /delete\s+from/i,
+  /update\s+\w+\s+set/i, /exec\s*\(/i, /<script/i,
+  /or\s+1\s*=\s*1/i, /and\s+1\s*=\s*1/i, /xp_cmdshell/i,
+  /javascript:/i, /on\w+\s*=/i
+];
+
+function hasInjection(str) {
+  for (var i = 0; i < INJECTION_PATTERNS.length; i++) {
+    if (INJECTION_PATTERNS[i].test(str)) return true;
+  }
+  return false;
+}
+
+function validateEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+function generateSalt() {
+  var arr = new Uint8Array(16);
+  window.crypto.getRandomValues(arr);
+  return Array.from(arr).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+
+function hashPassword(password, salt) {
+  var encoder = new TextEncoder();
+  var keyMaterial = encoder.encode(password);
+  var saltBytes = encoder.encode(salt);
+  return window.crypto.subtle.importKey('raw', keyMaterial, { name: 'PBKDF2' }, false, ['deriveBits'])
+    .then(function(key) {
+      return window.crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+        key, 256
+      );
+    })
+    .then(function(bits) {
+      return Array.from(new Uint8Array(bits)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+    });
+}
+
+function isRateLimited(key) {
+  var now = Date.now();
+  if (!loginAttempts[key]) loginAttempts[key] = { count: 0, until: 0 };
+  var entry = loginAttempts[key];
+  if (entry.until > now) return true;
+  return false;
+}
+
+function recordFailedAttempt(key) {
+  var now = Date.now();
+  if (!loginAttempts[key]) loginAttempts[key] = { count: 0, until: 0 };
+  var entry = loginAttempts[key];
+  entry.count++;
+  if (entry.count >= 5) {
+    entry.until = now + 60000;
+    entry.count = 0;
+  }
+}
+
+function resetAttempts(key) {
+  delete loginAttempts[key];
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+function showAlert(id, msg) {
+  var el = document.getElementById(id);
+  el.className = 'alert show';
+  el.textContent = msg;
+}
+function hideAlert(id) {
+  var el = document.getElementById(id);
+  if (el) { el.className = 'alert'; el.textContent = ''; }
+}
+
+function setLoading(btnId, loading) {
+  var btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  btn.textContent = loading ? 'Please wait...' : btn.dataset.label || btn.textContent;
+}
+
+function checkAccount() {
+  var email = document.getElementById('checkEmail').value.trim().toLowerCase();
+  hideAlert('checkAlert');
+  if (!email) { showAlert('checkAlert', 'Please enter your email address.'); return; }
+  if (hasInjection(email)) { showAlert('checkAlert', 'Invalid input detected.'); return; }
+  if (!validateEmail(email)) { showAlert('checkAlert', 'Please enter a valid email address.'); return; }
+  var found = users.find(function(u) { return u.email === email; });
+  if (found) {
+    document.getElementById('loginEmail').value = email;
+    document.getElementById('loginPassword').value = '';
+    hideAlert('loginAlert');
+    showScreen('screen-login');
+  } else {
+    document.getElementById('regEmail').value = email;
+    hideAlert('regAlert');
+    showScreen('screen-register');
+  }
+}
+
+function goToCheck() { showScreen('screen-check'); }
+
+function register() {
+  hideAlert('regAlert');
+  var name  = document.getElementById('regName').value.trim();
+  var age   = document.getElementById('regAge').value.trim();
+  var email = document.getElementById('regEmail').value.trim().toLowerCase();
+  var pw    = document.getElementById('regPassword').value;
+
+  if (!name || name.length < 2)          { showAlert('regAlert', 'Full name must be at least 2 characters.'); return; }
+  if (hasInjection(name))                { showAlert('regAlert', 'Invalid input in name field.'); return; }
+  var ageNum = parseInt(age);
+  if (!age || isNaN(ageNum) || ageNum < 1 || ageNum > 120) { showAlert('regAlert', 'Please enter a valid age between 1 and 120.'); return; }
+  if (hasInjection(email))               { showAlert('regAlert', 'Invalid input in email field.'); return; }
+  if (!pw || pw.length < 8)             { showAlert('regAlert', 'Password must be at least 8 characters.'); return; }
+  if (hasInjection(pw))                  { showAlert('regAlert', 'Password contains disallowed characters.'); return; }
+
+  setLoading('regBtn', true);
+  var salt = generateSalt();
+  hashPassword(pw, salt).then(function(hashed) {
+    users.push({ name: name, age: ageNum, email: email, hashed: hashed, salt: salt, role: 'user' });
+    showAlert('regAlert', 'Account created. Logging you in...');
+    setTimeout(function() { startSession(email); }, 700);
+  }).catch(function() {
+    showAlert('regAlert', 'An error occurred. Please try again.');
+  }).finally(function() {
+    setLoading('regBtn', false);
+  });
+}
+
+function login() {
+  hideAlert('loginAlert');
+  var email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  var pw    = document.getElementById('loginPassword').value;
+
+  if (isRateLimited(email)) { showAlert('loginAlert', 'Too many failed attempts. Please wait 60 seconds.'); return; }
+  if (hasInjection(pw)) { showAlert('loginAlert', 'Invalid input detected.'); return; }
+
+  var user = users.find(function(u) { return u.email === email; });
+
+  setLoading('loginBtn', true);
+
+  var hashPromise = user
+    ? hashPassword(pw, user.salt)
+    : hashPassword(pw, generateSalt());
+
+  hashPromise.then(function(hashed) {
+    if (!user || hashed !== user.hashed) {
+      recordFailedAttempt(email);
+      showAlert('loginAlert', 'Invalid credentials.');
+      return;
+    }
+    resetAttempts(email);
+    showAlert('loginAlert', 'Login successful.');
+    setTimeout(function() { startSession(email); }, 600);
+  }).catch(function() {
+    showAlert('loginAlert', 'An error occurred. Please try again.');
+  }).finally(function() {
+    setLoading('loginBtn', false);
+  });
+}
+
+function showAdminLogin() {
+  document.getElementById('adminUser').value = '';
+  document.getElementById('adminPass').value = '';
+  hideAlert('adminLoginAlert');
+  if (!adminCredential) {
+    showScreen('screen-admin-setup');
+  } else {
+    showScreen('screen-adminlogin');
+  }
+}
+
+function setupAdmin() {
+  hideAlert('setupAlert');
+  var u  = document.getElementById('setupUser').value.trim();
+  var p  = document.getElementById('setupPass').value;
+  var p2 = document.getElementById('setupPassConfirm').value;
+
+  if (!u || u.length < 3)   { showAlert('setupAlert', 'Username must be at least 3 characters.'); return; }
+  if (hasInjection(u))       { showAlert('setupAlert', 'Invalid input in username.'); return; }
+  if (!p || p.length < 8)   { showAlert('setupAlert', 'Password must be at least 8 characters.'); return; }
+  if (p !== p2)              { showAlert('setupAlert', 'Passwords do not match.'); return; }
+  if (hasInjection(p))       { showAlert('setupAlert', 'Password contains disallowed characters.'); return; }
+
+  setLoading('setupBtn', true);
+  var salt = generateSalt();
+  hashPassword(p, salt).then(function(hashed) {
+    adminCredential = { username: u, hashed: hashed, salt: salt };
+    showAlert('setupAlert', 'Admin account created. You can now log in.');
+    setTimeout(function() { showScreen('screen-adminlogin'); }, 800);
+  }).catch(function() {
+    showAlert('setupAlert', 'An error occurred. Please try again.');
+  }).finally(function() {
+    setLoading('setupBtn', false);
+  });
+}
+
+function adminLogin() {
+  hideAlert('adminLoginAlert');
+  if (!adminCredential) { showScreen('screen-admin-setup'); return; }
+
+  var u = document.getElementById('adminUser').value.trim();
+  var p = document.getElementById('adminPass').value;
+
+  if (hasInjection(u) || hasInjection(p)) { showAlert('adminLoginAlert', 'Invalid input detected.'); return; }
+
+  var rateLimitKey = 'admin:' + u;
+  if (isRateLimited(rateLimitKey)) { showAlert('adminLoginAlert', 'Too many failed attempts. Please wait 60 seconds.'); return; }
+
+  setLoading('adminLoginBtn', true);
+  hashPassword(p, adminCredential.salt).then(function(hashed) {
+    if (u !== adminCredential.username || hashed !== adminCredential.hashed) {
+      recordFailedAttempt(rateLimitKey);
+      showAlert('adminLoginAlert', 'Invalid credentials.');
+      return;
+    }
+    resetAttempts(rateLimitKey);
+    session = { email: u, name: u, role: 'admin', loginTime: new Date() };
+    showAlert('adminLoginAlert', 'Admin login successful.');
+    setTimeout(function() { startSessionTimer(); renderAdminDashboard(); }, 600);
+  }).catch(function() {
+    showAlert('adminLoginAlert', 'An error occurred. Please try again.');
+  }).finally(function() {
+    setLoading('adminLoginBtn', false);
+  });
+}
+
+function startSession(email) {
+  var user = users.find(function(u) { return u.email === email; });
+  if (!user) return;
+  session = { email: user.email, name: user.name, role: user.role, loginTime: new Date() };
+  startSessionTimer();
+  if (user.role === 'admin') renderAdminDashboard(); else renderUserDashboard();
+}
+
+function startSessionTimer() {
+  if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+  sessionSecondsLeft = 20 * 60;
+  updateTimer();
+  sessionTimerInterval = setInterval(function() {
+    sessionSecondsLeft--;
+    updateTimer();
+    if (sessionSecondsLeft <= 0) {
+      clearInterval(sessionTimerInterval);
+      sessionTimerInterval = null;
+      session = null;
+      showScreen('screen-check');
+      alert('Session expired after 20 minutes. Please login again.');
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  var m = Math.floor(sessionSecondsLeft / 60);
+  var s = sessionSecondsLeft % 60;
+  var str = m + ':' + (s < 10 ? '0' : '') + s;
+  ['timerDisplay', 'adminTimerDisplay'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = str;
+  });
+}
+
+function logout() {
+  session = null;
+  if (sessionTimerInterval) { clearInterval(sessionTimerInterval); sessionTimerInterval = null; }
+  document.getElementById('checkEmail').value = '';
+  showScreen('screen-check');
+}
+
+function requireSession() {
+  if (!session) { alert('Session expired. Please login.'); showScreen('screen-check'); return false; }
+  return true;
+}
+function requireAdmin() {
+  if (!requireSession()) return false;
+  if (session.role !== 'admin') { alert('Access denied. Admin privileges required.'); return false; }
+  return true;
+}
+
+function uploadFile() {
+  if (!requireSession()) return;
+  var content = document.getElementById('fileContent').value.trim();
+  if (!content) { showAlert('uploadAlert', 'File content cannot be empty.'); return; }
+  if (hasInjection(content)) { showAlert('uploadAlert', 'File content contains disallowed patterns.'); return; }
+  files.push({ id: Date.now(), owner: session.email, content: content, uploadedAt: new Date(), grade: null, remarks: null });
+  document.getElementById('fileContent').value = '';
+  showAlert('uploadAlert', 'File uploaded successfully.');
+  renderUserFiles();
+  setTimeout(function() { hideAlert('uploadAlert'); }, 2000);
+}
+
+function renderUserFiles() {
+  var list = document.getElementById('userFileList');
+  var mine = files.filter(function(f) { return f.owner === session.email; });
+  if (!mine.length) { list.innerHTML = '<div class="empty">No files uploaded yet.</div>'; return; }
+  list.innerHTML = mine.map(function(f) {
+    var g = f.grade ? '<div class="file-grade">Grade: ' + esc(f.grade) + (f.remarks ? ' - ' + esc(f.remarks) : '') + '</div>' : '';
+    return '<div class="file-item"><div class="file-body"><div class="file-content">' + esc(f.content) + '</div><div class="file-meta">' + f.uploadedAt.toLocaleTimeString() + '</div>' + g + '</div></div>';
+  }).join('');
+}
+
+function renderAdminFiles() {
+  var list = document.getElementById('adminFileList');
+  if (!files.length) { list.innerHTML = '<div class="empty">No files uploaded yet.</div>'; return; }
+  list.innerHTML = files.map(function(f) {
+    var g = f.grade ? ' | Grade: ' + esc(f.grade) : '';
+    return '<div class="file-item"><div class="file-body"><div class="file-meta">Owner: ' + esc(f.owner) + g + '</div><div class="file-content" style="margin-top:6px;">' + esc(f.content) + '</div><div class="file-meta">' + f.uploadedAt.toLocaleTimeString() + '</div></div><button class="file-del" onclick="deleteOneFile(' + f.id + ')">Delete</button></div>';
+  }).join('');
+
+  var sel = document.getElementById('gradeFileSelect');
+  sel.innerHTML = files.length
+    ? files.map(function(f) { return '<option value="' + f.id + '">[' + esc(f.owner) + '] ' + esc(f.content.substring(0, 50)) + (f.content.length > 50 ? '...' : '') + '</option>'; }).join('')
+    : '<option value="">No files</option>';
+}
+
+function deleteOneFile(id) {
+  if (!requireAdmin()) return;
+  files = files.filter(function(f) { return f.id !== id; });
+  renderAdminDashboard();
+}
+
+function deleteAllFiles() {
+  if (!requireAdmin()) return;
+  if (!confirm('Delete all files? This cannot be undone.')) return;
+  files = [];
+  renderAdminDashboard();
+}
+
+function gradeFile() {
+  if (!requireAdmin()) return;
+  var id    = parseInt(document.getElementById('gradeFileSelect').value);
+  var grade = document.getElementById('gradeValue').value.trim();
+  var rem   = document.getElementById('gradeRemarks').value.trim();
+  var res   = document.getElementById('gradeResult');
+  if (!grade) { res.textContent = 'Please enter a grade.'; return; }
+  var file = files.find(function(f) { return f.id === id; });
+  if (!file) { res.textContent = 'File not found.'; return; }
+  file.grade = grade;
+  file.remarks = rem || null;
+  res.textContent = 'Grade "' + esc(grade) + '" assigned to file by ' + esc(file.owner) + '.';
+  renderAdminFiles();
+  document.getElementById('statGraded').textContent = files.filter(function(f) { return f.grade; }).length;
+}
+
+function renderUserDashboard() {
+  document.getElementById('sessionName').textContent = session.name;
+  document.getElementById('sessionMeta').textContent = session.email + ' - logged in at ' + session.loginTime.toLocaleTimeString();
+  renderUserFiles();
+  showScreen('screen-user');
+}
+
+function renderAdminDashboard() {
+  document.getElementById('adminSessionName').textContent = session.name;
+  document.getElementById('adminSessionMeta').textContent = 'admin - ' + session.loginTime.toLocaleTimeString();
+  document.getElementById('statUsers').textContent = users.length;
+  document.getElementById('statFiles').textContent = files.length;
+  document.getElementById('statGraded').textContent = files.filter(function(f) { return f.grade; }).length;
+  renderAdminFiles();
+  renderUsersTable();
+  showScreen('screen-admin');
+}
+
+function renderUsersTable() {
+  var wrap = document.getElementById('usersTableWrap');
+  if (!users.length) { wrap.innerHTML = '<div class="empty">No users registered yet.</div>'; return; }
+  wrap.innerHTML = '<table class="users-table"><thead><tr><th>Name</th><th>Age</th><th>Email</th><th>Role</th><th>Files</th></tr></thead><tbody>' +
+    users.map(function(u) {
+      var c = files.filter(function(f) { return f.owner === u.email; }).length;
+      return '<tr><td>' + esc(u.name) + '</td><td>' + u.age + '</td><td>' + esc(u.email) + '</td><td>' + u.role + '</td><td>' + c + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+function switchTab(name) {
+  var tabs = ['all-files', 'all-users', 'grading'];
+  document.querySelectorAll('.tab-btn').forEach(function(b, i) { b.classList.toggle('active', tabs[i] === name); });
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'all-files') renderAdminFiles();
+  if (name === 'all-users') renderUsersTable();
+}
+
+function esc(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+document.getElementById('checkEmail').addEventListener('keydown', function(e) { if (e.key === 'Enter') checkAccount(); });
+document.getElementById('loginPassword').addEventListener('keydown', function(e) { if (e.key === 'Enter') login(); });
+document.getElementById('adminPass').addEventListener('keydown', function(e) { if (e.key === 'Enter') adminLogin(); });
+document.getElementById('setupPassConfirm').addEventListener('keydown', function(e) { if (e.key === 'Enter') setupAdmin(); });
+</script>
+</body>
+</html>
